@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import CONF_DISPLAY, CONF_TITLE, CONF_TOKEN, CONF_URL, DOMAIN, PANEL_PATH
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = ["sensor"]
+PLATFORMS = ["sensor", "todo"]
 
 
 class SmartCalendarApi:
@@ -37,11 +37,25 @@ class SmartCalendarApi:
     async def today(self):
         return await self._req("GET", "/api/ext/today")
 
+    async def household(self):
+        """Everyone of the household (people who join later too); older servers: only the token's user."""
+        try:
+            return await self._req("GET", "/api/ext/household")
+        except UpdateFailed as err:
+            if "HTTP 404" not in str(err):
+                raise
+            d = await self.today()
+            u = d.pop("user", {})
+            return {"me": u.get("id"), "users": [{**u, **d}]}
+
+    async def add_todo(self, title: str, user: int | None = None, due: str | None = None):
+        return await self._req("POST", "/api/ext/todos", {"title": title, "user": user, "due": due})
+
     async def event(self, name: str):
         return await self._req("POST", f"/api/ext/event/{name}", {})
 
-    async def done(self, task_id: int):
-        return await self._req("POST", f"/api/ext/tasks/{task_id}/done", {})
+    async def done(self, task_id: int, period: int = 0):
+        return await self._req("POST", f"/api/ext/tasks/{task_id}/done", {"period": period})
 
     async def display(self, origins: list[str]):
         return await self._req("POST", "/api/ext/display", {"origins": origins})
@@ -63,7 +77,7 @@ def _origins(hass: HomeAssistant) -> list[str]:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     conf = {**entry.data, **{k: v for k, v in entry.options.items() if v}}
     api = SmartCalendarApi(hass, conf[CONF_URL], conf[CONF_TOKEN])
-    coordinator = DataUpdateCoordinator(hass, _LOGGER, name=DOMAIN, update_method=api.today, update_interval=timedelta(minutes=1))
+    coordinator = DataUpdateCoordinator(hass, _LOGGER, name=DOMAIN, update_method=api.household, update_interval=timedelta(minutes=1))
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {"api": api, "coordinator": coordinator}
 

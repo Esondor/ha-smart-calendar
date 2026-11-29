@@ -1,11 +1,13 @@
 # Smart Calendar for Home Assistant
 
-Connects Home Assistant to a self-hosted Smart Calendar server.
+Connects Home Assistant to a self-hosted Smart Calendar server (v1.3.0 or later for the household and to-do lists).
 
 - **Smart Calendar in the sidebar**: the tablet view (wall display) as its own page, set up automatically
 - **Service** `smart_calendar.event` – e.g. release “Move laundry to dryer” when the washer is done
 - **Service** `smart_calendar.complete` – mark a task done
-- **Sensors** – next task, open tasks, waiting tasks
+- **Everyone of the household** – people who join later appear by themselves
+- **To-do lists** – one per person: their to-dos and today's tasks; tick off to complete, add new to-dos (also with a due date)
+- **Sensors** – per person: next task, open tasks, to-dos, waiting tasks
 
 ## Install
 
